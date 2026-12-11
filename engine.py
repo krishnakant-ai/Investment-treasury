@@ -14,6 +14,11 @@ DEFAULT_CONFIG = dict(
     YEAR_END=pd.Timestamp("2026-12-31").date(),
     OD_LIMIT=50_000_000, OD_WINDOW=10, OD_RATE=12.0, OD_BASIS=365, OD_INC_INT=True, OD_REP_BUF=2,
     STRATEGY="Auto",  # Auto | Aggressive | Conservative
+    # ---- probability from client payment history
+    AUTO_PROB=True,        # blank Probability -> calculated from the client's past payments
+    GRACE_WD=3,            # paid within this many working days after expected date = "on time"
+    SHIFT_BY_DELAY=True,   # plan pending invoices on expected date + client's typical (median) delay
+    NEW_CLIENT_PROB=0.5,   # used when Probability is blank and the client has no history
 )
 STRATEGIES = {"Aggressive": (0.50, 2), "Conservative": (0.75, 5)}  # (PROB_THRESHOLD, WD_BUFFER)
 NO_MATCH, BIG = "No Match", 999_999
@@ -53,6 +58,66 @@ def inr(x):
     s = f"{abs(round(x)):d}"
     s = s[:-3] and re.sub(r"(\d)(?=(\d\d)+$)", r"\1,", s[:-3]) + "," + s[-3:] or s
     return ("-₹" if x < 0 else "₹") + s
+
+
+# ======================================================================= client payment history
+def delay_wd(expected, actual, hol):
+    """Working days between expected and actual payment (negative = paid early)."""
+    if actual >= expected:
+        return int(np.busday_count(np.datetime64(expected), np.datetime64(actual), holidays=hol))
+    return -int(np.busday_count(np.datetime64(actual), np.datetime64(expected), holidays=hol))
+
+
+def _key(party): return str(party).strip().lower()
+
+
+def client_reliability(history: pd.DataFrame, cfg: dict, holidays=HOLIDAYS_2026) -> pd.DataFrame:
+    """history: party, expected_date, actual_date (one row per PAID invoice) -> one row per client.
+    calc_probability = (on-time + 1) / (invoices + 2)  so 1 late payment gives 33%, not 0%."""
+    c, hol = {**DEFAULT_CONFIG, **cfg}, _hol(holidays)
+    cols = ["client", "invoices", "on_time", "on_time_rate", "avg_delay_wd", "median_delay_wd",
+            "worst_delay_wd", "calc_probability"]
+    h = history.dropna(subset=["expected_date", "actual_date"]) if len(history) else history
+    if h is None or h.empty: return pd.DataFrame(columns=["key"] + cols)
+    rows = []
+    for key, g in h.groupby(h["party"].map(_key)):
+        d = [delay_wd(e, a, hol) for e, a in zip(g["expected_date"], g["actual_date"])]
+        n, ok = len(d), sum(x <= c["GRACE_WD"] for x in d)
+        rows.append(dict(key=key, client=str(g["party"].iloc[0]).strip(), invoices=n, on_time=ok,
+                         on_time_rate=round(ok / n, 2), avg_delay_wd=round(float(np.mean(d)), 1),
+                         median_delay_wd=int(round(float(np.median(d)))), worst_delay_wd=max(d),
+                         calc_probability=round((ok + 1) / (n + 2), 2)))
+    return pd.DataFrame(rows).sort_values("calc_probability").reset_index(drop=True)
+
+
+def apply_probabilities(recs: pd.DataFrame, rel: pd.DataFrame, cfg: dict, holidays=HOLIDAYS_2026):
+    """Fill each receivable's probability (and planned date) from client history.
+    Typed Probability always wins (your override). Returns (recs, per-invoice explanation, warnings)."""
+    c, hol = {**DEFAULT_CONFIG, **cfg}, _hol(holidays)
+    stats = {r["key"]: r for r in rel.to_dict("records")} if len(rel) else {}
+    out, info, warns = [], [], []
+    for r in recs.to_dict("records"):
+        typed, st = r["probability"], stats.get(_key(r["party"]))
+        if typed is not None and pd.isna(typed): typed = None          # blank cell
+        calc = st["calc_probability"] if st else None
+        sheet_date = r["expected_date"]
+        if r["actual_date"]:
+            p, src = (typed if typed is not None else 1.0), "Received"
+        elif typed is not None:
+            p, src = typed, "Your value (override)" if st else "Your value (new client)"
+        elif c["AUTO_PROB"] and st:
+            p, src = calc, f"Calculated from {st['invoices']} past invoice(s)"
+        else:
+            p, src = c["NEW_CLIENT_PROB"], "Default (no history)"
+            warns.append(f"{r['ref']} ({r['party']}): no Probability and no payment history, using {p:.0%}")
+        if c["SHIFT_BY_DELAY"] and st and not r["actual_date"] and st["median_delay_wd"] > 0:
+            r["expected_date"] = workday(sheet_date, st["median_delay_wd"], hol)
+        r["probability"] = p
+        out.append(r)
+        info.append(dict(ref=r["ref"], party=r["party"], sheet_date=sheet_date, planned_date=r["expected_date"],
+                         typed_probability=typed, calculated_probability=calc, used_probability=p, source=src))
+    cols = list(recs.columns)
+    return pd.DataFrame(out, columns=cols), pd.DataFrame(info), warns
 
 
 def run_matcher(recs: pd.DataFrame, pays: pd.DataFrame, cfg: dict, holidays=HOLIDAYS_2026):

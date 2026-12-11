@@ -2,6 +2,7 @@
    1) the sheet columns + sample rows
    2) writing headers / formats into a sheet, reading it back
    3) per-user Google sign-in; the demo sheet is created in the USER'S OWN Drive."""
+from __future__ import annotations
 import json, os, pathlib
 import pandas as pd
 
@@ -22,7 +23,7 @@ COLUMNS = [
     ("Amount",      "Rupees. RECEIVABLE = positive, PAYABLE = negative"),
     ("Date",        "Receivable: expected date. Payable: due date"),
     ("Actual Date", "Receivables only: date money was received (blank until received)"),
-    ("Probability", "Receivables only: 0 to 1 (0.85 = 85%)"),
+    ("Probability", "Receivables only: 0 to 1. Leave BLANK to calculate from client history; type a value to override"),
     ("Priority",    "Payables only: 1 = High, 2 = Medium, 3 = Low"),
     ("Type",        "Auto-filled: Receivable / Payable (do not edit)"),
 ]
@@ -33,13 +34,29 @@ SAMPLE_ROWS = [  # Ref, Party, Amount, Date, Actual Date, Probability, Priority
     ["INV-002", "Sigma Retail",      4 * CR,    "2026-02-02", "2026-02-02", 0.85, ""],
     ["INV-003", "Delta Infra",       8 * CR,    "2026-02-10", "2026-02-10", 0.95, ""],
     ["INV-004", "Omega Industries",  3.5 * CR,  "2026-03-01", "2026-03-01", 0.90, ""],
-    ["INV-005", "Beta Systems",      5 * CR,    "2026-03-14", "",           0.80, ""],
-    ["INV-006", "Gamma Exports",     9 * CR,    "2026-04-04", "",           0.70, ""],
+    ["INV-005", "Beta Systems",      5 * CR,    "2026-03-14", "",           "",   ""],   # blank -> from history
+    ["INV-006", "Gamma Exports",     9 * CR,    "2026-04-04", "",           "",   ""],   # blank -> from history
     ["PAY-001", "Salaries",         -1.5 * CR,  "2026-01-31", "", "", 1],
     ["PAY-002", "Office & Rent",    -2.5 * CR,  "2026-02-27", "", "", 2],
     ["PAY-003", "GST / Tax",        -3 * CR,    "2026-02-13", "", "", 1],
     ["PAY-004", "Raw Materials",    -6 * CR,    "2026-03-10", "", "", 2],
     ["PAY-005", "Capex Vendor",     -4 * CR,    "2026-04-15", "", "", 3],
+]
+
+# ---- History tab: past PAID invoices, used to calculate each client's payment probability
+HISTORY_TAB = "History"
+HISTORY_COLS = ["Ref", "Party", "Amount", "Expected Date", "Actual Date"]
+SAMPLE_HISTORY = [
+    ["H-101", "Beta Systems",  3 * CR,   "2025-04-10", "2025-04-10"],
+    ["H-102", "Beta Systems",  2 * CR,   "2025-06-12", "2025-06-16"],
+    ["H-103", "Beta Systems",  4 * CR,   "2025-08-05", "2025-08-06"],
+    ["H-104", "Beta Systems",  2.5 * CR, "2025-10-15", "2025-10-15"],
+    ["H-105", "Beta Systems",  3 * CR,   "2025-12-02", "2025-12-04"],
+    ["H-201", "Gamma Exports", 6 * CR,   "2025-05-20", "2025-05-22"],
+    ["H-202", "Gamma Exports", 7 * CR,   "2025-07-08", "2025-07-16"],
+    ["H-203", "Gamma Exports", 5 * CR,   "2025-09-10", "2025-09-11"],
+    ["H-204", "Gamma Exports", 8 * CR,   "2025-11-12", "2025-11-17"],
+    ["H-205", "Gamma Exports", 6 * CR,   "2025-12-15", "2025-12-18"],
 ]
 
 
@@ -94,6 +111,64 @@ def _format_sheet(ws):
     ]})
 
 
+def setup_history(ws, with_sample=False):
+    ws.update(values=[HISTORY_COLS], range_name="A1", value_input_option="USER_ENTERED")
+    if with_sample:
+        ws.update(values=SAMPLE_HISTORY, range_name="A2", value_input_option="USER_ENTERED")
+    try:
+        sid = ws.id
+        def rng(c0, r0=1, r1=LAST_ROW, c1=None):
+            return dict(sheetId=sid, startRowIndex=r0, endRowIndex=r1, startColumnIndex=c0, endColumnIndex=c1 or c0 + 1)
+        ws.spreadsheet.batch_update({"requests": [
+            {"repeatCell": {"range": rng(0, 0, 1, len(HISTORY_COLS)), "cell": {"userEnteredFormat": {
+                "backgroundColor": {"red": .1, "green": .2, "blue": .35},
+                "textFormat": {"bold": True, "foregroundColor": {"red": 1, "green": 1, "blue": 1}}}},
+                "fields": "userEnteredFormat(backgroundColor,textFormat)"}},
+            {"updateSheetProperties": {"properties": {"sheetId": sid, "gridProperties": {"frozenRowCount": 1}},
+                                       "fields": "gridProperties.frozenRowCount"}},
+            *[{"repeatCell": {"range": rng(i), "cell": {"userEnteredFormat": {"numberFormat": {"type": "DATE", "pattern": "dd-mmm-yyyy"}}},
+                              "fields": "userEnteredFormat.numberFormat"}} for i in (3, 4)],
+            {"repeatCell": {"range": rng(2), "cell": {"userEnteredFormat": {"numberFormat": {"type": "NUMBER", "pattern": "#,##0"}}},
+                            "fields": "userEnteredFormat.numberFormat"}},
+        ]})
+    except Exception:
+        pass                                     # cosmetic only
+
+
+def ensure_history_tab(book, with_sample=False):
+    """Return the History worksheet, creating it (with headers) if this sheet doesn't have one yet."""
+    try:
+        return book.worksheet(HISTORY_TAB)
+    except Exception:
+        ws = book.add_worksheet(title=HISTORY_TAB, rows=LAST_ROW, cols=len(HISTORY_COLS))
+        setup_history(ws, with_sample)
+        return ws
+
+
+def parse_history(raw: pd.DataFrame | None) -> pd.DataFrame:
+    """History tab rows -> ref, party, expected_date, actual_date (only rows with both dates)."""
+    cols = ["ref", "party", "expected_date", "actual_date"]
+    if raw is None or raw.empty: return pd.DataFrame(columns=cols)
+    raw = raw.rename(columns={c: str(c).strip() for c in raw.columns})
+    if not {"Party", "Expected Date", "Actual Date"} <= set(raw.columns): return pd.DataFrame(columns=cols)
+    rows = []
+    for _, r in raw.iterrows():
+        e, a = _to_date(r["Expected Date"]), _to_date(r["Actual Date"])
+        if e and a and str(r["Party"]).strip():
+            rows.append(dict(ref=str(r.get("Ref", "")).strip(), party=str(r["Party"]).strip(), expected_date=e, actual_date=a))
+    return pd.DataFrame(rows, columns=cols)
+
+
+def combine_history(hist: pd.DataFrame, recs: pd.DataFrame) -> pd.DataFrame:
+    """History tab + receivables already received in the Data tab (no double counting by Ref)."""
+    paid = recs[recs["actual_date"].notna()][["ref", "party", "expected_date", "actual_date"]] if len(recs) else None
+    parts = [d for d in (hist, paid) if d is not None and len(d)]
+    if not parts: return pd.DataFrame(columns=["ref", "party", "expected_date", "actual_date"])
+    h = pd.concat(parts, ignore_index=True)
+    with_ref = h[h["ref"] != ""].drop_duplicates("ref", keep="last")
+    return pd.concat([with_ref, h[h["ref"] == ""]], ignore_index=True)
+
+
 def load_sheet(ws) -> pd.DataFrame:
     return pd.DataFrame(ws.get_all_records(value_render_option="UNFORMATTED_VALUE", expected_headers=[]))
 
@@ -129,9 +204,8 @@ def split_book(raw: pd.DataFrame):
             warns.append(f"Row {row} ({r['Ref']}): missing Date, skipped"); continue
         base = dict(ref=str(r["Ref"]).strip() or f"ROW-{row}", party=str(r["Party"]).strip())
         if amt > 0:
-            p = _num(r["Probability"])
-            if p is None: warns.append(f"Row {row} ({base['ref']}): no Probability, treated as 0"); p = 0.0
-            if p > 1: p = p / 100
+            p = _num(r["Probability"])                # None (blank) -> calculated from client history
+            if p is not None and p > 1: p = p / 100
             recs.append({**base, "amount": amt, "expected_date": dt, "actual_date": _to_date(r["Actual Date"]), "probability": p})
         else:
             pr = _num(r["Priority"])
@@ -282,7 +356,8 @@ def _find_sheet(gc, name=SHEET_NAME):
 
 
 def user_sheet(email: str, tok=None):
-    """Open this user's sheet from THEIR Drive, or create the demo sheet there. -> (worksheet, created, url, note)"""
+    """Open this user's sheet from THEIR Drive, or create it there on first sign-in (Data + History tabs).
+    -> (data worksheet, history worksheet, created, url, note)"""
     import gspread
     gc = gspread.authorize(_creds(email, tok))
     sid = None if is_hosted() else _read(email).get("sheet_id")
@@ -292,11 +367,12 @@ def user_sheet(email: str, tok=None):
             if sid2:
                 book = gc.open_by_key(sid2)
                 if not is_hosted(): d = _read(email); d["sheet_id"] = book.id; _write(email, d)
-                return book.worksheet(TAB), False, book.url, ""
+                return book.worksheet(TAB), ensure_history_tab(book), False, book.url, ""
         except Exception:
             continue
     book = gc.create(SHEET_NAME)
     ws = book.sheet1; ws.update_title(TAB)
     note = setup_sheet(ws, with_sample=True)
+    hws = ensure_history_tab(book, with_sample=True)
     if not is_hosted(): d = _read(email); d["sheet_id"] = book.id; _write(email, d)
-    return ws, True, book.url, note
+    return ws, hws, True, book.url, note

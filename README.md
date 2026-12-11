@@ -10,9 +10,22 @@ A Streamlit dashboard that matches incoming **receivables** against outgoing **p
 - **Strategy:** Aggressive (≥50% probability, 2 WD buffer), Conservative (≥75%, 5 WD) or Auto (picks based on OD limit vs. average monthly outflow).
 - Results download as an Excel workbook.
 
+## Payment probability from client history
+
+Instead of guessing each receivable's Probability, the app can learn it from how the client paid before.
+
+- Past paid invoices go in the **History** tab (Ref, Party, Amount, Expected Date, Actual Date). Rows in the Data tab with an Actual Date also count.
+- For each client, a payment is **on time** if it arrived within the grace period (default 3 working days) after the expected date.
+- **Calculated probability = (on-time + 1) ÷ (invoices + 2).** Example: Mr. X was expected to pay on 5-Jan-2027 but paid on 15-Jan-2027 (8 working days late). With that one late payment his probability is (0 + 1) ÷ (1 + 2) = 33%.
+- Pending invoices can also be planned on the expected date **plus the client's typical (median) delay**.
+- **Leave Probability blank** to use the calculated value. **Type a value** to override it. A new client with no history uses your typed value (or 50% if blank).
+- The **Client reliability** tab shows every client's on-time rate, delays and probability, and which probability was used for each invoice.
+
+All of these can be switched or tuned under *Matcher settings*.
+
 ## Data format
 
-One sheet, one row per item. **Positive Amount = receivable, negative Amount = payable.**
+Data tab, one row per item. **Positive Amount = receivable, negative Amount = payable.**
 
 | Column | Meaning |
 |---|---|
@@ -21,7 +34,7 @@ One sheet, one row per item. **Positive Amount = receivable, negative Amount = p
 | Amount | ₹; receivable positive, payable negative |
 | Date | Expected date (receivable) or due date (payable) |
 | Actual Date | Receivables only: when money was received |
-| Probability | Receivables only: 0–1 |
+| Probability | Receivables only: 0–1. Blank = calculate from client history |
 | Priority | Payables only: 1 High, 2 Medium, 3 Low |
 | Type | Auto-filled |
 
@@ -29,7 +42,9 @@ One sheet, one row per item. **Positive Amount = receivable, negative Amount = p
 
 1. **Demo data** — built-in sample, no setup.
 2. **Upload CSV / Excel** with the columns above.
-3. **My Google account** — sign in and a sheet is created in your own Drive.
+3. **My Google account** — share the app link; when someone signs in for the first time, a sheet with **Data** and **History** tabs is created automatically in their own Google Drive.
+
+For an Excel upload, add an optional second sheet named **History**.
 
 ## Run locally
 
