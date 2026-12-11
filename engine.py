@@ -59,7 +59,7 @@ def run_matcher(recs: pd.DataFrame, pays: pd.DataFrame, cfg: dict, holidays=HOLI
     """recs: ref, party, amount(+), expected_date, actual_date, probability
        pays: ref, party, amount(+ abs value), due_date, priority"""
     c, hol = {**DEFAULT_CONFIG, **cfg}, _hol(holidays)
-    P = sorted(pays.to_dict("records"), key=lambda p: p["due_date"])
+    P = sorted(pays.to_dict("records"), key=lambda p: (p["due_date"], p.get("priority") or 2))  # same due date -> High priority first
     mode, thr, buf = strategy_params(c, P)
 
     # ---- receivables: reliability, adjusted date, use_date, status (SOP 2.2)

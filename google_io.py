@@ -141,7 +141,7 @@ def split_book(raw: pd.DataFrame):
 
 
 # ======================================================================= 3) Google sign-in (per user)
-# LOCAL : OAuth client JSON file next to app.py, sign-ins remembered in .user_data (this computer only).
+# LOCAL : OAuth client JSON file next to App.py, sign-ins remembered in .user_data (this computer only).
 # HOSTED: OAuth client id/secret come from the host's Secrets; tokens live ONLY in the visitor's session.
 _HOSTED = {"client": None, "redirect": None}
 
@@ -179,7 +179,7 @@ def find_client_file():
 def _client_config() -> dict:
     if is_hosted(): return _HOSTED["client"]
     f = find_client_file()
-    if f is None: raise FileNotFoundError("oauth_client.json not found next to app.py")
+    if f is None: raise FileNotFoundError("oauth_client.json not found next to App.py")
     return json.loads(f.read_text(encoding="utf-8-sig"))
 
 
