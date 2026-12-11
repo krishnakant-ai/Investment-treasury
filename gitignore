@@ -1,0 +1,15 @@
+# Secrets - never commit these
+oauth_client.json
+client_secret*.json
+*service*account*.json
+.streamlit/secrets.toml
+.user_data/
+
+# Python / editor
+__pycache__/
+*.pyc
+.venv/
+venv/
+.idea/
+.vscode/
+.DS_Store
