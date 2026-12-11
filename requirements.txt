@@ -1,4 +1,5 @@
-streamlit>=1.46
+flask>=3.0
+gunicorn
 pandas
 numpy
 gspread>=6.0
