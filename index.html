@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartTreasury</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F6F8F7;--panel:#FFFFFF;--ink:#17231F;--muted:#5E6E68;--line:#DDE4E1;--brand:#0F4D3A;--in:#1E8A5A;--out:#B4441C;--warn:#A06A00;--soft:#E8F1ED;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#101815;--panel:#17211D;--ink:#E6EEEA;--muted:#93A49D;--line:#2A3833;--brand:#6CCBA3;--in:#5CC38F;--out:#F08A60;--warn:#E5B24A;--soft:#1F2D28;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 Figtree,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--panel)}
+h1{font-size:19px;margin:0;color:var(--brand);font-weight:700}main{max-width:1200px;margin:0 auto;padding:20px 24px 60px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;background:none;padding:7px 14px;font:inherit;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--brand);color:var(--panel);font-weight:600}
+button.btn{border:1px solid var(--brand);background:var(--brand);color:var(--panel);border-radius:9px;padding:7px 14px;font:inherit;font-weight:600;cursor:pointer}
+button.ghost{background:none;color:var(--brand)}button:focus-visible,input:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.muted{color:var(--muted)}
+.hero{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:16px}
+.figs{display:flex;flex-wrap:wrap;gap:28px;margin-bottom:10px}.figs div b{display:block;font-size:22px}.figs small{color:var(--muted)}
+.pos{color:var(--in)}.neg{color:var(--out)}svg{width:100%;height:auto;display:block}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}label.chk{flex-direction:row;align-items:center;gap:8px}
+input[type=number],input[type=date],input[type=search]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+input[type=range]{accent-color:var(--brand)}details{grid-column:1/-1}summary{cursor:pointer;color:var(--brand);font-weight:600}
+.more{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-top:12px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px;overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px 14px;font:inherit;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--ink);border-color:var(--brand);font-weight:600}
+.wrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:600;color:var(--muted);cursor:pointer;user-select:none}td.n,th.n{text-align:right}tr:last-child td{border-bottom:0}
+.pill{padding:2px 9px;border-radius:99px;font-size:13px;background:var(--soft)}
+.bar{height:8px;border-radius:4px;background:var(--line);width:120px;display:inline-block;vertical-align:middle;margin-right:8px}.bar i{display:block;height:100%;border-radius:4px}
+.note{padding:10px 14px;border-radius:10px;background:var(--soft);margin-bottom:12px;font-size:14px}.note.err{color:var(--out)}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--panel);padding:5px 9px;border-radius:7px;font-size:13px;display:none}
+.bellwrap{position:relative}#badge{background:var(--out);color:#fff;border-radius:99px;font-size:11px;padding:1px 6px;margin-left:4px;font-weight:700}
+#npanel{position:absolute;right:0;top:46px;width:360px;max-width:92vw;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0003;z-index:5;padding:14px}
+#npanel h3{margin:0 0 8px;font-size:15px}.al{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.al:last-of-type{border:0}
+.al i{font-style:normal;width:22px}.al .w{margin-left:auto;text-align:right;white-space:nowrap}.al .w small{display:block;color:var(--muted)}
+.nset{display:grid;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+#alertbar{display:none;margin-bottom:12px;padding:10px 14px;border-radius:10px;background:var(--soft);border-left:4px solid var(--out);cursor:pointer}
+@media (prefers-reduced-motion:no-preference){#chartPath{transition:d .4s}}
+</style></head><body>
+<header>
+  <h1>SmartTreasury</h1>
+  <div class="seg" id="source"><button data-v="demo" class="on">Demo data</button><button data-v="google">My Google sheet</button><button data-v="upload">Upload file</button></div>
+  <div class="row"><div class="bellwrap"><button class="btn ghost" id="bell" aria-label="Reminders" aria-expanded="false">🔔<span id="badge" hidden></span></button>
+    <div id="npanel" hidden><h3>Reminders</h3><div id="alist"></div>
+      <div class="nset">
+        <label>Remind me this many days before<input type="number" id="ndays" min="0" max="30" value="1"></label>
+        <label>Check as of (leave empty for today)<input type="date" id="asof"></label>
+        <button class="btn" id="enable">Turn on desktop alerts</button>
+        <small class="muted" id="nhelp">Alerts appear while this page is open in a browser tab.</small>
+      </div></div></div><div class="row" id="acct"></div></div>
+</header>
+<main>
+  <div id="alertbar" role="status"></div>
+  <div id="msg"></div>
+  <input type="file" id="file" accept=".csv,.xlsx" hidden>
+  <section class="hero">
+    <div class="figs" id="figs"></div>
+    <svg id="chart" viewBox="0 0 900 230" role="img" aria-label="Cumulative cash over time"></svg>
+    <small class="muted">Cash runway: running balance as receivables arrive and payables fall due. Hover a dot for details.</small>
+  </section>
+  <section class="controls" id="ctl">
+    <label>Strategy<div class="seg" id="strategy"><button data-v="Auto" class="on">Auto</button><button data-v="Aggressive">Aggressive</button><button data-v="Conservative">Conservative</button></div></label>
+    <label>OD limit (₹ crore) <b id="odv"></b><input type="range" data-k="OD_LIMIT" data-scale="10000000" min="0" max="50" step="0.5" value="5"></label>
+    <label>OD rate (% p.a.)<input type="number" data-k="OD_RATE" value="12" step="0.25"></label>
+    <label>On time if paid within (working days)<input type="number" data-k="GRACE_WD" value="3" min="0"></label>
+    <label class="chk"><input type="checkbox" data-k="AUTO_PROB" checked>Calculate blank probability from history</label>
+    <label class="chk"><input type="checkbox" data-k="SHIFT_BY_DELAY" checked>Plan on client’s typical delay</label>
+    <details><summary>More settings</summary><div class="more">
+      <label>Investment horizon<input type="date" data-k="YEAR_END" value="2026-12-31"></label>
+      <label>OD bridge window (WD)<input type="number" data-k="OD_WINDOW" value="10"></label>
+      <label>OD repayment buffer (WD)<input type="number" data-k="OD_REP_BUF" value="2"></label>
+      <label>New client default probability<input type="number" data-k="NEW_CLIENT_PROB" value="0.5" step="0.05" min="0" max="1"></label>
+      <label>Savings rate %<input type="number" data-k="SAV_RATE" value="3.5" step="0.1"></label>
+      <label>Liquid fund rate %<input type="number" data-k="LF_RATE" value="6" step="0.1"></label>
+      <label>Liquid bonds rate %<input type="number" data-k="LB_RATE" value="8" step="0.1"></label>
+      <label>Neo yield rate %<input type="number" data-k="NEO_RATE" value="10" step="0.1"></label>
+    </div></details>
+  </section>
+  <div class="row" style="justify-content:space-between;margin-bottom:6px">
+    <nav class="tabs" id="tabs"></nav>
+    <div class="row"><input type="search" id="q" placeholder="Search ref or party"><button class="btn ghost" id="xl">Download Excel</button></div>
+  </div>
+  <div class="wrap" id="table"></div>
+</main>
+<div id="tip"></div>
+<script>
+const $=s=>document.querySelector(s), st={source:new URLSearchParams(location.search).get('source')||'demo',strategy:'Auto',tab:'payables',sort:null,data:null};
+const inr=x=>x==null?'':(x<0?'−':'')+'₹'+Math.round(Math.abs(x)).toLocaleString('en-IN');
+const cr=x=>(x<0?'−':'')+'₹'+(Math.abs(x)/1e7).toLocaleString('en-IN',{maximumFractionDigits:2})+' Cr';
+const dt=s=>s?new Date(s).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}):'';
+const pct=x=>x==null?'':Math.round(x*100)+'%';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TABS={
+ payables:['Payable coverage',[['ref','Ref'],['party','Party'],['amount','Amount','m'],['due_date','Due','d'],['matched_receivable','Funded by'],['route','Parked in'],['income','Income','m'],['fund_status','Status','s'],['od_drawn','OD drawn','m']]],
+ receivables:['Receivables',[['ref','Ref'],['party','Party'],['amount','Amount','m'],['expected_date','Planned','d'],['actual_date','Received','d'],['probability','Probability','p'],['status','Status','s'],['surplus','Surplus','m'],['surplus_route','Parked in'],['surplus_income','Income','m']]],
+ od:['Overdraft',[['Triggered by','For'],['OD draw date','Draw','d'],['OD principal','Principal','m'],['Repay date','Repay','d'],['Repaying receivable','Repaid by'],['Days outstanding','Days','n'],['OD interest','Interest','m']]],
+ clients:['Client reliability',[['client','Client'],['invoices','Invoices','n'],['on_time_rate','On time','p'],['avg_delay_wd','Avg delay (WD)','n'],['worst_delay_wd','Worst (WD)','n'],['calc_probability','Probability','bar']]],
+ invoice_prob:['Probability per invoice',[['ref','Ref'],['party','Party'],['sheet_date','Sheet date','d'],['planned_date','Planned','d'],['typed_probability','Typed','p'],['calculated_probability','Calculated','p'],['used_probability','Used','p'],['source','Source']]]};
+function seg(el,key,cb){el.onclick=e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));st[key]=b.dataset.v;cb&&cb()}}
+function setSeg(el,v){el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v===v))}
+function settings(){const o={STRATEGY:st.strategy};document.querySelectorAll('[data-k]').forEach(i=>{o[i.dataset.k]=i.type==='checkbox'?i.checked:i.dataset.scale?i.value*i.dataset.scale:i.value});return o}
+function form(){const f=new FormData();f.append('source',st.source);f.append('settings',JSON.stringify(settings()));if(st.source==='upload'&&st.file)f.append('file',st.file);return f}
+function note(html,err){$('#msg').innerHTML=html?`<div class="note${err?' err':''}">${html}</div>`:''}
+let timer;function rerun(){clearTimeout(timer);timer=setTimeout(run,350)}
+async function run(){
+  if(st.source==='upload'&&!st.file){note('Choose a CSV or Excel file to analyse. <button class="btn ghost" onclick="$(\'#file\').click()">Choose file</button>');return}
+  const r=await fetch('/api/run',{method:'POST',body:form()}),j=await r.json();
+  if(!r.ok){note(esc(j.error)+(j.signin?' <button class="btn" onclick="location=\'/login\'">Sign in with Google</button>':''),true);return}
+  st.data=j;const w=j.warnings,s=j.sheet;
+  note([s.created?'Your sheet was created in your Google Drive with Data and History tabs.':'',s.url?`<a href="${s.url}" target="_blank" rel="noopener">Open my Google Sheet</a>`:'',w.length?`${w.length} warning(s): ${w.map(esc).join(' • ')}`:''].filter(Boolean).join('<br>'));
+  figs();chart();tabs();table();alerts();
+}
+function figs(){const d=st.data,S=d.summary,t=d.totals,net=t.receivables-t.payables;
+  $('#figs').innerHTML=[['Receivables',cr(t.receivables),'pos'],['Payables',cr(-t.payables),'neg'],['Net position',cr(net),net<0?'neg':'pos'],['Treasury income',inr(S.income_a+S.income_b),'pos'],['OD interest',inr(S.od_interest),S.od_interest?'neg':''],['Net income',inr(S.net_income),S.net_income<0?'neg':'pos']]
+  .map(([l,v,c])=>`<div><small>${l}</small><b class="${c}">${v}</b></div>`).join('')+`<div><small>Strategy in use</small><b>${S.mode}</b><small>probability ≥ ${pct(S.prob_threshold)}, buffer ${S.wd_buffer} WD</small></div>`}
+function chart(){const T=st.data.timeline,W=900,H=230,P=40;if(!T.length){$('#chart').innerHTML='';return}
+  const xs=T.map(e=>+new Date(e.date)),ys=T.map(e=>e.balance).concat(0),x0=Math.min(...xs),x1=Math.max(...xs)||x0+1,y0=Math.min(...ys),y1=Math.max(...ys);
+  const X=v=>P+(v-x0)/((x1-x0)||1)*(W-2*P),Y=v=>H-25-(v-y0)/((y1-y0)||1)*(H-45);
+  let d=`M${X(xs[0])},${Y(0)}`;T.forEach((e,i)=>d+=`V${Y(e.balance)}`+(i<T.length-1?`H${X(xs[i+1])}`:''));
+  $('#chart').innerHTML=`<line x1="${P}" x2="${W-P}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)" stroke-width="1.5"/>
+  <text x="${P}" y="${Y(0)-6}" fill="var(--muted)" font-size="12">₹0</text>
+  <path id="chartPath" d="${d}" fill="none" stroke="var(--brand)" stroke-width="2.5"/>
+  ${T.map((e,i)=>`<circle cx="${X(xs[i])}" cy="${Y(e.balance)}" r="5" fill="${e.flow>0?'var(--in)':'var(--out)'}" data-t="${esc(e.ref)} · ${dt(e.date)}<br>${e.flow>0?'In':'Out'} ${cr(e.flow)} → balance ${cr(e.balance)}"/>`).join('')}
+  <text x="${P}" y="${H-5}" fill="var(--muted)" font-size="12">${dt(T[0].date)}</text><text x="${W-P}" y="${H-5}" fill="var(--muted)" font-size="12" text-anchor="end">${dt(T.at(-1).date)}</text>`}
+function tabs(){$('#tabs').innerHTML=Object.entries(TABS).map(([k,[l]])=>`<button data-v="${k}" class="${k===st.tab?'on':''}">${l} <span class="muted">${(st.data[k]||[]).length}</span></button>`).join('')}
+function cell(v,t){if(t==='m')return inr(v);if(t==='d')return dt(v);if(t==='p')return pct(v);
+  if(t==='bar')return `<span class="bar"><i style="width:${v*100}%;background:${v>=.75?'var(--in)':v>=.5?'var(--warn)':'var(--out)'}"></i></span>${pct(v)}`;
+  if(t==='s')return v?`<span class="pill">${esc(v)}</span>`:'';return esc(v)}
+function table(){const[ ,cols]=TABS[st.tab],q=$('#q').value.toLowerCase();let rows=(st.data[st.tab]||[]).filter(r=>!q||Object.values(r).join(' ').toLowerCase().includes(q));
+  if(st.sort){const[k,dir]=st.sort;rows=[...rows].sort((a,b)=>(a[k]>b[k]?1:a[k]<b[k]?-1:0)*dir)}
+  const num=t=>['m','n','p','bar'].includes(t);
+  $('#table').innerHTML=rows.length?`<table><thead><tr>${cols.map(([k,l,t])=>`<th class="${num(t)?'n':''}" data-k="${esc(k)}">${l}${st.sort&&st.sort[0]===k?(st.sort[1]>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(([k,,t])=>`<td class="${num(t)?'n':''}">${cell(r[k],t)}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+  :`<p style="padding:16px" class="muted">${st.tab==='od'?'No overdraft needed.':'Nothing to show.'}</p>`}
+async function acct(){const j=await(await fetch('/api/me')).json();
+  $('#acct').innerHTML=j.email?`<span class="muted">${esc(j.email)}</span><button class="btn ghost" id="out">Log out</button>`
+   :j.google_ready?`<button class="btn" onclick="location='/login'">Sign in with Google</button>`:`<span class="muted" title="${esc(j.setup.join('\n'))}">Google sign-in not set up</span>`;
+  const o=$('#out');if(o)o.onclick=async()=>{await fetch('/logout',{method:'POST'});st.source='demo';setSeg($('#source'),'demo');acct();run()}}
+seg($('#source'),'source',()=>{if(st.source==='upload'&&!st.file)$('#file').click();run()});setSeg($('#source'),st.source);
+seg($('#strategy'),'strategy',rerun);
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){st.tab=b.dataset.v;st.sort=null;tabs();table()}};
+$('#table').onclick=e=>{const h=e.target.closest('th');if(h){const k=h.dataset.k;st.sort=[k,st.sort&&st.sort[0]===k?-st.sort[1]:1];table()}};
+$('#q').oninput=()=>st.data&&table();
+$('#ctl').addEventListener('input',e=>{if(e.target.dataset.k==='OD_LIMIT')$('#odv').textContent=e.target.value;rerun()});$('#odv').textContent=5;
+$('#file').onchange=e=>{st.file=e.target.files[0];if(st.file){st.source='upload';setSeg($('#source'),'upload');run()}};
+$('#chart').onmousemove=e=>{const c=e.target.closest('circle'),t=$('#tip');if(!c){t.style.display='none';return}t.innerHTML=c.dataset.t;t.style.display='block';t.style.left=e.clientX+12+'px';t.style.top=e.clientY+12+'px'};
+$('#chart').onmouseleave=()=>$('#tip').style.display='none';
+$('#xl').onclick=async()=>{const r=await fetch('/api/export',{method:'POST',body:form()});if(!r.ok)return note('Export failed',true);const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download='smarttreasury_results.xlsx';a.click()};
+
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const when=d=>d===0?'today':d===1?'tomorrow':d>0?`in ${d} days`:`${-d} day${d===-1?'':'s'} overdue`;
+function asOf(){const v=$('#asof').value,d=v?new Date(v+'T00:00:00'):new Date();d.setHours(0,0,0,0);return d}
+function dueList(){if(!st.data)return[];const t=asOf(),n=+$('#ndays').value||0,out=[],df=s=>Math.round((new Date(s+'T00:00:00')-t)/864e5);
+  st.data.payables.forEach(p=>{const d=df(p.due_date);if(d>=0&&d<=n)out.push({k:'pay',d,ref:p.ref,party:p.party,amt:p.amount,date:p.due_date})});
+  st.data.receivables.filter(r=>!r.actual_date).forEach(r=>{const d=df(r.expected_date);if(d<=n&&d>=-30)out.push({k:d<0?'late':'in',d,ref:r.ref,party:r.party,amt:r.amount,date:r.expected_date})});
+  return out.sort((a,b)=>a.d-b.d)}
+const ICON={pay:'💸',in:'💰',late:'⚠️'},VERB={pay:'Pay',in:'Receive from',late:'Still waiting for'};
+function alerts(){const L=dueList(),pay=L.filter(x=>x.k==='pay').length,inn=L.filter(x=>x.k==='in').length,late=L.filter(x=>x.k==='late').length;
+  $('#badge').textContent=L.length;$('#badge').hidden=!L.length;document.title=(L.length?`(${L.length}) `:'')+'SmartTreasury';
+  $('#alist').innerHTML=L.length?L.map(x=>`<div class="al"><i>${ICON[x.k]}</i><div>${VERB[x.k]} <b>${esc(x.party)}</b><small class="muted"><br>${esc(x.ref)} · ${dt(x.date)}</small></div><div class="w"><b class="${x.k==='pay'?'neg':x.k==='in'?'pos':''}">${inr(Math.abs(x.amt))}</b><small>${when(x.d)}</small></div></div>`).join(''):'<p class="muted">Nothing due in this period. 🎉</p>';
+  const bar=$('#alertbar');bar.style.display=L.length?'block':'none';
+  bar.innerHTML=L.length?'🔔 '+[pay&&`${pay} payment${pay>1?'s':''} to make`,inn&&`${inn} to receive`,late&&`${late} overdue receipt${late>1?'s':''}`].filter(Boolean).join(', ')+` · <u>view</u>`:'';
+  notify(L)}
+function notify(L){if(!('Notification' in window)||Notification.permission!=='granted')return;const day=asOf().toISOString().slice(0,10),seen=LS.get('notified',{});
+  L.forEach(x=>{const key=`${day}:${x.ref}`;if(seen[key])return;seen[key]=1;
+    new Notification(`${ICON[x.k]} ${VERB[x.k]} ${x.party} ${when(x.d)}`,{body:`${x.ref}: ${inr(Math.abs(x.amt))} · ${dt(x.date)}`,tag:key})});
+  LS.set('notified',Object.fromEntries(Object.entries(seen).slice(-300)))}
+function permUI(){const p='Notification' in window?Notification.permission:'unsupported',b=$('#enable');
+  b.hidden=p==='granted'||p==='unsupported';$('#nhelp').textContent=p==='granted'?'Desktop alerts are on. They appear while this page is open in a browser tab.':p==='denied'?'Alerts are blocked. Allow notifications for this site in your browser settings.':p==='unsupported'?'This browser does not support desktop alerts.':'Alerts appear while this page is open in a browser tab.'}
+$('#bell').onclick=e=>{e.stopPropagation();const o=$('#npanel').hidden;$('#npanel').hidden=!o;$('#bell').setAttribute('aria-expanded',o)};
+document.addEventListener('click',e=>{if(!e.target.closest('.bellwrap'))$('#npanel').hidden=true});
+$('#alertbar').onclick=()=>{$('#npanel').hidden=false};
+$('#ndays').value=LS.get('ndays',1);$('#ndays').oninput=()=>{LS.set('ndays',$('#ndays').value);alerts()};$('#asof').oninput=alerts;
+$('#enable').onclick=async()=>{await Notification.requestPermission();permUI();alerts()};
+setInterval(()=>st.data&&alerts(),36e5);permUI();
+history.replaceState(null,'','/');acct();run();
+</script></body></html>
