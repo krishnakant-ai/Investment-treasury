@@ -7,11 +7,32 @@ HOLIDAYS_2026 = ["2026-01-14", "2026-01-26", "2026-02-26", "2026-03-02", "2026-0
                  "2026-08-15", "2026-08-24", "2026-10-02", "2026-10-20", "2026-10-21", "2026-11-04",
                  "2026-11-19", "2026-12-25"]
 
+# TENTATIVE: official RBI / NSE lists for 2027 were not out yet. Check and correct once published.
+# Dates marked (?) depend on the moon sighting or the panchang and may shift by a day.
+HOLIDAYS_2027 = ["2027-01-14",  # Makar Sankranti
+                 "2027-01-26",  # Republic Day
+                 "2027-03-10",  # Id-ul-Fitr (?)
+                 "2027-03-22",  # Holi (?)
+                 "2027-03-26",  # Good Friday
+                 "2027-04-14",  # Dr. Ambedkar Jayanti
+                 "2027-04-15",  # Ram Navami (?)
+                 "2027-05-01",  # Maharashtra Day (Saturday)
+                 "2027-05-17",  # Bakri Id (?)
+                 "2027-06-16",  # Muharram (?)
+                 "2027-08-15",  # Independence Day (Sunday)
+                 "2027-10-02",  # Gandhi Jayanti (Saturday)
+                 "2027-10-09",  # Dussehra (Saturday) (?)
+                 "2027-10-29",  # Diwali - Laxmi Pujan (?)
+                 "2027-12-25"]  # Christmas (Saturday)
+
+# All years the engine knows about: history from 2026 and plans for 2027 both need their holidays
+HOLIDAYS = HOLIDAYS_2026 + HOLIDAYS_2027
+
 # Rates are in % p.a.; money in INR; dates are datetime.date
 DEFAULT_CONFIG = dict(
     MIN_INVEST_WD=7, LF_MAX_WD=10, LB_MAX_WD=90, NEO_MIN_AMT=5_000_000,
     SAV_RATE=3.5, LF_RATE=6.0, LB_RATE=8.0, NEO_RATE=10.0,
-    YEAR_END=pd.Timestamp("2026-12-31").date(),
+    YEAR_END=pd.Timestamp("2027-12-31").date(),
     OD_LIMIT=50_000_000, OD_WINDOW=10, OD_RATE=12.0, OD_BASIS=365, OD_INC_INT=True, OD_REP_BUF=2,
     STRATEGY="Auto",  # Auto | Aggressive | Conservative
     # ---- probability from client payment history
@@ -71,7 +92,7 @@ def delay_wd(expected, actual, hol):
 def _key(party): return str(party).strip().lower()
 
 
-def client_reliability(history: pd.DataFrame, cfg: dict, holidays=HOLIDAYS_2026) -> pd.DataFrame:
+def client_reliability(history: pd.DataFrame, cfg: dict, holidays=HOLIDAYS) -> pd.DataFrame:
     """history: party, expected_date, actual_date (one row per PAID invoice) -> one row per client.
     calc_probability = (on-time + 1) / (invoices + 2)  so 1 late payment gives 33%, not 0%."""
     c, hol = {**DEFAULT_CONFIG, **cfg}, _hol(holidays)
@@ -90,7 +111,7 @@ def client_reliability(history: pd.DataFrame, cfg: dict, holidays=HOLIDAYS_2026)
     return pd.DataFrame(rows).sort_values("calc_probability").reset_index(drop=True)
 
 
-def apply_probabilities(recs: pd.DataFrame, rel: pd.DataFrame, cfg: dict, holidays=HOLIDAYS_2026):
+def apply_probabilities(recs: pd.DataFrame, rel: pd.DataFrame, cfg: dict, holidays=HOLIDAYS):
     """Fill each receivable's probability (and planned date) from client history.
     Typed Probability always wins (your override). Returns (recs, per-invoice explanation, warnings)."""
     c, hol = {**DEFAULT_CONFIG, **cfg}, _hol(holidays)
@@ -120,7 +141,7 @@ def apply_probabilities(recs: pd.DataFrame, rel: pd.DataFrame, cfg: dict, holida
     return pd.DataFrame(out, columns=cols), pd.DataFrame(info), warns
 
 
-def run_matcher(recs: pd.DataFrame, pays: pd.DataFrame, cfg: dict, holidays=HOLIDAYS_2026):
+def run_matcher(recs: pd.DataFrame, pays: pd.DataFrame, cfg: dict, holidays=HOLIDAYS):
     """recs: ref, party, amount(+), expected_date, actual_date, probability
        pays: ref, party, amount(+ abs value), due_date, priority"""
     c, hol = {**DEFAULT_CONFIG, **cfg}, _hol(holidays)

@@ -30,33 +30,33 @@ COLUMNS = [
 INPUT_COLS = [c for c, _ in COLUMNS[:7]]
 CR = 10_000_000
 SAMPLE_ROWS = [  # Ref, Party, Amount, Date, Actual Date, Probability, Priority
-    ["INV-001", "Alpha Traders",     2 * CR,    "2026-01-20", "2026-01-20", 0.90, ""],
-    ["INV-002", "Sigma Retail",      4 * CR,    "2026-02-02", "2026-02-02", 0.85, ""],
-    ["INV-003", "Delta Infra",       8 * CR,    "2026-02-10", "2026-02-10", 0.95, ""],
-    ["INV-004", "Omega Industries",  3.5 * CR,  "2026-03-01", "2026-03-01", 0.90, ""],
-    ["INV-005", "Beta Systems",      5 * CR,    "2026-03-14", "",           "",   ""],   # blank -> from history
-    ["INV-006", "Gamma Exports",     9 * CR,    "2026-04-04", "",           "",   ""],   # blank -> from history
-    ["PAY-001", "Salaries",         -1.5 * CR,  "2026-01-31", "", "", 1],
-    ["PAY-002", "Office & Rent",    -2.5 * CR,  "2026-02-27", "", "", 2],
-    ["PAY-003", "GST / Tax",        -3 * CR,    "2026-02-13", "", "", 1],
-    ["PAY-004", "Raw Materials",    -6 * CR,    "2026-03-10", "", "", 2],
-    ["PAY-005", "Capex Vendor",     -4 * CR,    "2026-04-15", "", "", 3],
+    ["INV-001", "Alpha Traders",     2 * CR,    "2026-10-20", "2026-10-20", 0.90, ""],
+    ["INV-002", "Sigma Retail",      4 * CR,    "2026-11-02", "2026-11-02", 0.85, ""],
+    ["INV-003", "Delta Infra",       8 * CR,    "2026-11-10", "2026-11-10", 0.95, ""],
+    ["INV-004", "Omega Industries",  3.5 * CR,  "2026-12-01", "2026-12-01", 0.90, ""],
+    ["INV-005", "Beta Systems",      5 * CR,    "2027-03-14", "",           "",   ""],   # blank -> from history
+    ["INV-006", "Gamma Exports",     9 * CR,    "2027-04-04", "",           "",   ""],   # blank -> from history
+    ["PAY-001", "Salaries",         -1.5 * CR,  "2027-01-31", "", "", 1],
+    ["PAY-002", "Office & Rent",    -2.5 * CR,  "2027-02-27", "", "", 2],
+    ["PAY-003", "GST / Tax",        -3 * CR,    "2027-02-13", "", "", 1],
+    ["PAY-004", "Raw Materials",    -6 * CR,    "2027-03-10", "", "", 2],
+    ["PAY-005", "Capex Vendor",     -4 * CR,    "2027-04-15", "", "", 3],
 ]
 
 # ---- History tab: past PAID invoices, used to calculate each client's payment probability
 HISTORY_TAB = "History"
 HISTORY_COLS = ["Ref", "Party", "Amount", "Expected Date", "Actual Date"]
 SAMPLE_HISTORY = [
-    ["H-101", "Beta Systems",  3 * CR,   "2025-04-10", "2025-04-10"],
-    ["H-102", "Beta Systems",  2 * CR,   "2025-06-12", "2025-06-16"],
-    ["H-103", "Beta Systems",  4 * CR,   "2025-08-05", "2025-08-06"],
-    ["H-104", "Beta Systems",  2.5 * CR, "2025-10-15", "2025-10-15"],
-    ["H-105", "Beta Systems",  3 * CR,   "2025-12-02", "2025-12-04"],
-    ["H-201", "Gamma Exports", 6 * CR,   "2025-05-20", "2025-05-22"],
-    ["H-202", "Gamma Exports", 7 * CR,   "2025-07-08", "2025-07-16"],
-    ["H-203", "Gamma Exports", 5 * CR,   "2025-09-10", "2025-09-11"],
-    ["H-204", "Gamma Exports", 8 * CR,   "2025-11-12", "2025-11-17"],
-    ["H-205", "Gamma Exports", 6 * CR,   "2025-12-15", "2025-12-18"],
+    ["H-101", "Beta Systems",  3 * CR,   "2026-04-10", "2026-04-10"],
+    ["H-102", "Beta Systems",  2 * CR,   "2026-06-12", "2026-06-16"],
+    ["H-103", "Beta Systems",  4 * CR,   "2026-08-05", "2026-08-06"],
+    ["H-104", "Beta Systems",  2.5 * CR, "2026-10-15", "2026-10-15"],
+    ["H-105", "Beta Systems",  3 * CR,   "2026-12-02", "2026-12-04"],
+    ["H-201", "Gamma Exports", 6 * CR,   "2026-05-20", "2026-05-22"],
+    ["H-202", "Gamma Exports", 7 * CR,   "2026-07-08", "2026-07-16"],
+    ["H-203", "Gamma Exports", 5 * CR,   "2026-09-10", "2026-09-11"],
+    ["H-204", "Gamma Exports", 8 * CR,   "2026-11-12", "2026-11-17"],
+    ["H-205", "Gamma Exports", 6 * CR,   "2026-11-30", "2026-12-03"],
 ]
 
 
