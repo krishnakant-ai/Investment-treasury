@@ -1,0 +1,93 @@
+# NK Kothari · SmartTreasury
+
+A web dashboard that matches incoming **receivables** against outgoing **payables**, decides where idle cash should be parked until it is needed, and plans **overdraft (OD) bridges** when a payment falls due before the money arrives.
+
+## Features
+
+- **Payable coverage:** each payable is matched to the receivable that lands closest before its (buffered) due date. Idle days are routed to Savings, Liquid Fund, Liquid Bonds or Neo Yield Enhancer, and the interest earned is estimated.
+- **Receivable surplus:** money left over after funding payables is routed to an instrument until the investment horizon.
+- **OD schedule:** gaps are bridged with an overdraft repaid by the next receivable inside the OD window, with interest and repayment entries.
+- **Strategy:** Aggressive (≥50% probability, 2 WD buffer), Conservative (≥75%, 5 WD) or Auto (based on OD limit vs. average monthly outflow).
+- **Cash runway chart** showing the running balance over time, including overdraft draws and repayments.
+- **Reminders (🔔):** payments to make and money to receive within the next N days, overdue receipts, and optional desktop notifications while the page is open.
+- **Light and dark themes** (◐ button), Excel download of all results.
+
+## Payment probability from client history
+
+The app learns each client's Probability from how they paid before, so you don't have to guess it.
+
+- **Upload past payments once** with the *Upload past payments* button (Excel or CSV with Party, Expected Date and Actual Date; Ref and Amount are optional, and common names like Client, Due Date or Received Date are understood). Choose *Add past payments* to add to what is saved, or *Replace all* to start over.
+- Past payments are **not** kept in your Data sheet. The app saves them in a separate file in your own Google Drive, **SmartTreasury - Client History**, which you can download, open or clear from the panel.
+- When you enter an **Actual Date** for a receivable in the Data sheet, that payment is added to the saved history automatically.
+- A payment is **on time** if it arrived within the grace period (default 3 working days) after the expected date.
+- **Probability = on-time payments ÷ all past payments.** Example: Person A paid on time 8 times out of 10, so the probability is 80%.
+- The app writes this into the **Auto Probability** column of the Data sheet for every new receivable. To trust a client more or less, **type your own value in Probability**; it overrides Auto Probability. Clear it to go back to the automatic value. A new client with no history uses your typed value, or 50% if left blank.
+- Pending invoices can also be planned on the expected date **plus the client's typical (median) delay**.
+- The **Client reliability** tab shows every client's past payments, on-time count, delays and probability; *Probability per invoice* shows which value was used and why.
+
+## Data format
+
+Data tab, one row per item. **Positive Amount = receivable, negative Amount = payable.**
+
+| Column | Meaning |
+|---|---|
+| Ref | Unique id, e.g. INV-001 / PAY-001 |
+| Party | Customer or vendor |
+| Amount | ₹; receivable positive, payable negative |
+| Date | Expected date (receivable) or due date (payable) |
+| Actual Date | Receivables only: when money was received |
+| Probability | Receivables only: your own value, 0–1 (0.8 = 80%). Blank = use Auto Probability |
+| Priority | Payables only: 1 High, 2 Medium, 3 Low |
+| Type | Auto-filled |
+| Auto Probability | Filled by the app from the client's past payments (do not edit) |
+
+## Run locally
+
+```bash
+pip install -r requirements.txt
+python server.py
+```
+
+Open http://localhost:8000. Demo data and file upload work immediately.
+
+### Google sign-in (optional)
+
+1. In Google Cloud, create an OAuth client of type **Web application**.
+2. Add the redirect URI `http://localhost:8000/oauth2callback` (and your live address, see below).
+3. Download the JSON and save it next to `server.py` as `oauth_client.json`. This file is git-ignored. Never commit it.
+4. To let anyone with your link sign up, set the OAuth consent screen to **In production** (in *Testing* mode only listed test users can sign in).
+
+On first sign-in a **SmartTreasury - Data** sheet is created automatically in the user's own Google Drive. Past payments are kept separately in **SmartTreasury - Client History**, also in the user's Drive. Sheets from older versions that still have a History tab are moved into the history file automatically on first use.
+
+## Deploy (for example on Render.com)
+
+| Setting | Value |
+|---|---|
+| Build command | `pip install -r requirements.txt` |
+| Start command | `gunicorn server:app` |
+
+Environment variables:
+
+| Name | Value |
+|---|---|
+| `GOOGLE_CLIENT_ID` | from your OAuth client |
+| `GOOGLE_CLIENT_SECRET` | from your OAuth client |
+| `OAUTH_REDIRECT` | `https://<your-app>.onrender.com/oauth2callback` (also add it in Google Cloud) |
+| `SECRET_KEY` | a long random string |
+
+Streamlit Community Cloud cannot host this app, because it is no longer a Streamlit app.
+
+## Project layout
+
+| File | Purpose |
+|---|---|
+| `server.py` | Flask server: Google sign-in, `/api/run`, `/api/export` and the `/api/history` endpoints for saved past payments |
+| `engine.py` | Matching, routing, OD and client-reliability logic (no UI code) |
+| `google_io.py` | Sheet schema, Google sign-in, sheet read/write |
+| `static/index.html` | The whole interface (HTML, CSS and JavaScript) |
+| `static/logo.png`, `static/coin.png` | NK Kothari logo |
+
+## Notes
+
+- Desktop notifications only appear while the page is open in a browser tab.
+- The holiday calendar in `engine.py` covers 2026 (`HOLIDAYS_2026`) and 2027 (`HOLIDAYS_2027`); the default horizon is 31-Dec-2027. The 2027 list is tentative until RBI / NSE publish theirs: check the dates marked (?). For 2028, add a `HOLIDAYS_2028` list to `HOLIDAYS` and move the horizon.
