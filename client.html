@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartTreasury · Client dashboard</title>
+<link rel="icon" href="/coin.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Cormorant+Garamond:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FFFFFF;--panel:#FFFFFF;--ink:#111111;--muted:#6B6558;--line:#E7E1D2;--brand:#8A6410;--soft:#F6F0E0;--in:#2E7D4F;--out:#B3261E;--warn:#A06A00;--gold:#C9A227;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0A0A0A;--panel:#141414;--ink:#F3EFE6;--muted:#A39B88;--line:#2E2916;--brand:#D4AF37;--soft:#1D190C;--in:#6FCF97;--out:#F28B82;--gold:#D4AF37;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0A0A0A;--panel:#141414;--ink:#F3EFE6;--muted:#A39B88;--line:#2E2916;--brand:#D4AF37;--soft:#1D190C;--in:#6FCF97;--out:#F28B82;--gold:#D4AF37;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 Figtree,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--panel)}
+h1{font-size:19px;margin:0;color:var(--brand);font-weight:700}main{max-width:1200px;margin:0 auto;padding:20px 24px 60px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;background:none;padding:7px 14px;font:inherit;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--brand);color:var(--panel);font-weight:600}
+button.btn{border:1px solid var(--brand);background:var(--brand);color:var(--panel);border-radius:9px;padding:7px 14px;font:inherit;font-weight:600;cursor:pointer}
+button.ghost{background:none;color:var(--brand)}button:focus-visible,input:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.muted{color:var(--muted)}
+.hero{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:16px}
+.figs{display:flex;flex-wrap:wrap;gap:28px;margin-bottom:10px}.figs div b{display:block;font-size:22px}.figs small{color:var(--muted)}
+.pos{color:var(--in)}.neg{color:var(--out)}svg{width:100%;height:auto;display:block}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}label.chk{flex-direction:row;align-items:center;gap:8px}
+input[type=number],input[type=date],input[type=search],.inv input,.controls select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+input[type=range]{accent-color:var(--brand)}details{grid-column:1/-1}summary{cursor:pointer;color:var(--brand);font-weight:600}
+.inv{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px}.inv h4{margin:0 0 2px;font-size:14px}
+.inv table{width:100%;border-collapse:collapse;margin:8px 0}.inv th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:4px 6px;font-weight:600}
+.inv td{padding:3px 6px}.inv td input{width:100%;min-width:0}.inv td:last-child{width:44px}.inv td:first-child{min-width:150px}
+.more{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-top:12px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px;overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px 14px;font:inherit;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--ink);border-color:var(--brand);font-weight:600}
+.wrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:600;color:var(--muted);cursor:pointer;user-select:none}td.n,th.n{text-align:right}tr:last-child td{border-bottom:0}
+.pill{padding:2px 9px;border-radius:99px;font-size:13px;background:var(--soft)}
+.bar{height:8px;border-radius:4px;background:var(--line);width:120px;display:inline-block;vertical-align:middle;margin-right:8px}.bar i{display:block;height:100%;border-radius:4px}
+.note{padding:10px 14px;border-radius:10px;background:var(--soft);margin-bottom:12px;font-size:14px}.note.err{color:var(--out)}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--panel);padding:5px 9px;border-radius:7px;font-size:13px;display:none}
+.bellwrap{position:relative}#badge{background:var(--out);color:#fff;border-radius:99px;font-size:11px;padding:1px 6px;margin-left:4px;font-weight:700}
+#npanel{position:absolute;right:0;top:46px;width:360px;max-width:92vw;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0003;z-index:5;padding:14px}
+#npanel h3{margin:0 0 8px;font-size:15px}.al{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.al:last-of-type{border:0}
+.al i{font-style:normal;width:22px}.al .w{margin-left:auto;text-align:right;white-space:nowrap}.al .w small{display:block;color:var(--muted)}
+.nset{display:grid;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+#alertbar{display:none;margin-bottom:12px;padding:10px 14px;border-radius:10px;background:var(--soft);border-left:4px solid var(--out);cursor:pointer}
+@media (prefers-reduced-motion:no-preference){#chartPath{transition:d .4s}}
+
+body{background:var(--bg)}
+header{background:#0A0A0A;color:#F3EFE6;border-bottom:2px solid var(--gold);--ink:#F3EFE6;--muted:#A39B88;--line:#3A3320;--brand:#D4AF37;--panel:#0A0A0A;--bg:#1A1A1A;--soft:#1D190C}
+.brand{display:flex;align-items:center;gap:12px}.brand img{width:44px;height:44px;border-radius:50%}
+.brand .nk{display:block;font:600 19px/1 "Cormorant Garamond",Georgia,serif;letter-spacing:.14em;color:#D4AF37}
+.brand .app{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#A39B88;margin-top:4px}
+.seg{border-color:var(--line)}.seg button.on{background:var(--gold);color:#111}
+button.btn{background:var(--gold);border-color:var(--gold);color:#111}button.btn:hover{filter:brightness(1.08)}
+button.btn.ghost{background:none;color:var(--brand);border-color:var(--gold)}
+button.ico{border:1px solid var(--line);background:none;color:var(--brand);border-radius:9px;padding:6px 10px;font:inherit;cursor:pointer}
+.hero{border-top:3px solid var(--gold);box-shadow:0 1px 0 var(--line)}
+.figs div b{font-size:24px;font-weight:700;letter-spacing:-.01em}.figs small{text-transform:uppercase;font-size:11px;letter-spacing:.08em}
+.controls{border-color:var(--line)}summary{color:var(--brand)}input[type=range]{accent-color:var(--gold)}
+.tabs button.on{border-color:var(--gold)}
+th{text-transform:uppercase;font-size:11.5px;letter-spacing:.07em}tbody tr:hover td{background:var(--soft)}
+.pill{background:var(--soft);border:1px solid var(--line)}.bar i{background:var(--gold)}
+.note,#alertbar{border-left:4px solid var(--gold)}
+.hist{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:14px;padding:14px 18px;margin-bottom:16px}
+[hidden]{display:none!important}.hist:empty{display:none}
+.welcome{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:14px;padding:40px 28px;text-align:center;margin:30px auto;max-width:640px}
+.welcome img{width:84px;height:84px}.welcome h2{margin:12px 0 6px}.welcome p{margin:6px 0 18px}
+.welcome ol{text-align:left;display:inline-block;margin:0 0 22px;line-height:1.8}
+.empty{background:var(--panel);border:1px dashed var(--gold);border-radius:14px;padding:22px;text-align:center;margin-bottom:16px}.hist h3{margin:0 0 2px;font-size:15px}.hist p{margin:0;font-size:14px}.hist .row{gap:8px}
+footer{margin:36px auto 0;text-align:center;color:var(--muted);font-size:13px}footer img{width:150px;height:150px;display:block;margin:0 auto 4px}
+</style>
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:14px;padding:16px 18px}
+.card small{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.card b{font-size:24px}.card .sub{font-size:12px;color:var(--muted);margin-top:4px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px}
+.box h2{font-size:16px;margin:0 0 4px}.box>p{margin:0 0 12px}
+.alloc{display:grid;grid-template-columns:170px 1fr 150px;gap:8px 14px;align-items:center}
+.alloc .bar{width:100%;height:16px;background:var(--soft);border-radius:8px;overflow:hidden;display:flex}
+.alloc .bar i{display:block;height:100%}.alloc .bar i.cur{background:var(--gold)}.alloc .bar i.pl{background:var(--gold);opacity:.45}
+.alloc .amt{text-align:right;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--muted);margin-top:10px}.legend span:before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--gold)}
+.legend span.pl:before{opacity:.45}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:900px){.two{grid-template-columns:1fr}.alloc{grid-template-columns:110px 1fr 110px}}
+table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+table.t td{padding:7px 8px;border-bottom:1px solid var(--line)}table.t td.n{text-align:right;font-variant-numeric:tabular-nums}table.t tr:last-child td{border-bottom:0}
+.empty2{color:var(--muted);font-size:14px;padding:6px 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="/coin.png" alt="NK Kothari logo"><div><span class="nk">NK KOTHARI</span><span class="app">Client dashboard</span></div></div>
+  <div class="row"><button class="ico" id="theme" aria-label="Switch light or dark theme">◐</button><button class="btn ghost" id="refresh" hidden title="Read the latest data">⟳ Refresh</button><span id="acct" class="row"></span></div>
+</header>
+<main>
+  <div id="msg" aria-live="polite"></div>
+  <section class="welcome" id="welcome" hidden><img src="/coin.png" alt=""><h2>Your investments at a glance</h2>
+    <p class="muted">See where your money is invested, what it earns, and what you will receive and pay.</p><span id="wbtn"></span></section>
+  <div id="app" hidden>
+    <div class="cards" id="cards"></div>
+    <section class="box"><h2>Where your money is invested</h2><p class="muted" id="allocnote"></p><div class="alloc" id="alloc"></div>
+      <div class="legend"><span>Invested today</span><span class="pl">Planned: money still to come</span></div></section>
+    <div class="two">
+      <section class="box"><h2>Invested today</h2><p class="muted">Money parked in products right now, and when it comes out.</p><div id="assets"></div></section>
+      <section class="box"><h2>Interest earned</h2><p class="muted">From parking money in products until it is needed.</p><div id="interest"></div></section>
+    </div>
+    <div class="two">
+      <section class="box"><h2>To receive</h2><p class="muted">Pending receivables.</p><div id="recv"></div></section>
+      <section class="box"><h2>To pay</h2><p class="muted">Upcoming payables.</p><div id="pay"></div></section>
+    </div>
+    <section class="box"><h2>Investment plan</h2><p class="muted">Idle cash and the product chosen for it, by amount and how long it is free.</p><div id="plan"></div></section>
+    <p class="muted" style="font-size:12px" id="asof"></p>
+  </div>
+</main>
+<footer><img src="/logo.png" alt="NK Kothari"></footer>
+<script>
+const $=s=>document.querySelector(s),st={me:null,settings:{}};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const inr=x=>x==null?'':(x<0?'−':'')+'₹'+Math.round(Math.abs(x)).toLocaleString('en-IN');
+const cr=x=>{const a=Math.abs(x);return (x<0?'−':'')+(a>=1e7?'₹'+(a/1e7).toLocaleString('en-IN',{maximumFractionDigits:2})+' Cr':a>=1e5?'₹'+(a/1e5).toLocaleString('en-IN',{maximumFractionDigits:2})+' L':'₹'+Math.round(a).toLocaleString('en-IN'))};
+const dd=s=>s?new Date(s).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}):'';
+const pct=x=>x==null||x===''?'':Math.round(x*100)+'%';
+function note(h,err){$('#msg').innerHTML=h?`<div class="note${err?' err':''}">${h}</div>`:''}
+function tbl(cols,rows,empty){if(!rows.length)return `<div class="empty2">${empty}</div>`;
+  return `<table class="t"><thead><tr>${cols.map(c=>`<th style="${c[2]?'text-align:right':''}">${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td class="${c[2]?'n':''}">${c[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
+function render(){const d=st.data,t=d.totals,S=d.summary,assetInt=t.asset_interest,treas=(S.income_a||0)+(S.income_b||0),od=S.od_interest||0;
+  const pend=d.receivables.filter(r=>!r.actual_date),today=new Date().toISOString().slice(0,10),now=d.plan.filter(x=>x.start<=today&&x.end>today),
+    invested=d.by_product.reduce((a,p)=>a+p.current,0),planned=d.by_product.reduce((a,p)=>a+p.planned,0);
+  const net=t.receivables-t.payables;
+  $('#cards').innerHTML=[['Invested today',cr(invested),`${now.length} investment${now.length===1?'':'s'}`],['Interest earned',cr(treas),'from products'],
+    ['To receive',cr(t.receivables),`${pend.length} pending`],['To pay',cr(t.payables),`${d.payables.length} payables`],['Net position',cr(net),'receivables − payables']]
+    .map(([l,v,sub])=>`<div class="card"><small>${l}</small><b>${v}</b><div class="sub">${sub}</div></div>`).join('');
+  const P=d.by_product,top=Math.max(1,...P.map(p=>p.current+p.planned)),all=P.reduce((a,p)=>a+p.current+p.planned,0);
+  $('#allocnote').textContent=all?`Total ${cr(all)}: ${cr(invested)} invested now, ${cr(planned)} planned.`:'Nothing invested yet.';
+  $('#alloc').innerHTML=P.map(p=>`<div>${esc(p.product)}</div><div class="bar" title="${esc(p.product)}: now ${inr(p.current)}, planned ${inr(p.planned)}"><i class="cur" style="width:${p.current/top*100}%"></i><i class="pl" style="width:${p.planned/top*100}%"></i></div>
+    <div class="amt">${cr(p.current+p.planned)} <span class="muted">${all?Math.round((p.current+p.planned)/all*100):0}%</span></div>`).join('');
+  $('#assets').innerHTML=tbl([['Product',x=>esc(x.product)],['Amount',x=>inr(x.amount),1],['Rate',x=>x.rate+'%',1],['Comes out',x=>dd(x.end)],['Interest',x=>inr(x.interest),1]],
+    now,'Nothing invested today.');
+  const byP={};d.plan.forEach(x=>byP[x.product]=(byP[x.product]||0)+x.interest);
+  const irows=Object.entries(byP).map(([k,v])=>({k:`Money parked in ${k}`,v}));
+  if(od)irows.push({k:'Overdraft interest (cost)',v:-od});
+  $('#interest').innerHTML=tbl([['Source',r=>esc(r.k)],['Amount',r=>`<span class="${r.v<0?'neg':'pos'}">${inr(r.v)}</span>`,1]],irows,'No interest yet.')+
+    (irows.length?`<div style="text-align:right;margin-top:8px"><b>Net after overdraft interest: ${inr(treas-od)}</b></div>`:'');
+  $('#recv').innerHTML=tbl([['From',r=>esc(r.party)],['Amount',r=>inr(r.amount),1],['Expected',r=>dd(r.expected_date)],['Probability',r=>pct(r.probability),1]],
+    pend.sort((a,b)=>a.expected_date<b.expected_date?-1:1),'Nothing pending.');
+  $('#pay').innerHTML=tbl([['To',p=>esc(p.party)],['Amount',p=>inr(p.amount),1],['Due',p=>dd(p.due_date)],['Paid from',p=>esc(p.paid_date?'Paid '+dd(p.paid_date):p.od_drawn>0?(p.rec_amount>0?'Receipts + overdraft':'Overdraft'):p.uncovered>0?'Not covered':'Receipts')]],
+    [...d.payables].sort((a,b)=>a.due_date<b.due_date?-1:1),'Nothing to pay.');
+  $('#plan').innerHTML=tbl([['Product',x=>esc(x.product)],['Amount',x=>inr(x.amount),1],['From',x=>dd(x.start)],['Until',x=>dd(x.end)],['Rate',x=>x.rate+'%',1],['Interest',x=>inr(x.interest),1],['For',x=>esc(x.purpose)]],d.plan,'No idle cash to invest yet.');
+  $('#asof').textContent='Updated '+new Date().toLocaleString('en-IN')+'. Read-only view: changes are made by your SmartTreasury manager.'}
+async function run(reload){if(!st.me)return view();note('Loading…');const f=new FormData();f.append('settings',JSON.stringify(st.settings));if(reload)f.append('reload','1');
+  const r=await fetch('/api/planner/run',{method:'POST',body:f}),j=await r.json();
+  if(!r.ok){note(esc(j.error)+(j.signin?' <button class="btn" onclick="location=\'/login\'">Sign in with Google</button>':''),true);return}
+  note('');st.data=j;render()}
+function view(){const on=!!st.me;$('#welcome').hidden=on;$('#app').hidden=!on;$('#refresh').hidden=!on}
+async function acct(){const j=await(await fetch('/api/me')).json();st.me=j.email||null;
+  const sign=j.google_ready?`<button class="btn" onclick="location='/login'">Sign in with Google</button>`:`<span class="muted">Google sign-in not set up</span>`;
+  $('#acct').innerHTML=j.email?`<span class="muted">${esc(j.email)}</span><button class="btn ghost" id="out">Log out</button>`:sign;$('#wbtn').innerHTML=j.email?'':sign;
+  const o=$('#out');if(o)o.onclick=async()=>{await fetch('/logout',{method:'POST'});st.me=null;view();acct()};view()}
+async function loadSettings(){if(!st.me)return;try{st.settings=(await(await fetch('/api/settings')).json()).settings||{}}catch(e){}}
+$('#refresh').onclick=()=>run(true);
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const root=document.documentElement,sysDark=()=>matchMedia('(prefers-color-scheme:dark)').matches;
+if(LS.get('theme',null))root.dataset.theme=LS.get('theme');
+$('#theme').onclick=()=>{const t=(root.dataset.theme||(sysDark()?'dark':'light'))==='dark'?'light':'dark';root.dataset.theme=t;LS.set('theme',t)};
+try{history.replaceState(null,'','/')}catch(e){}
+acct().then(loadSettings).then(()=>run(true));
+</script>
+</body>
+</html>
